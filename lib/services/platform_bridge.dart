@@ -1,0 +1,83 @@
+import 'package:flutter/services.dart';
+
+class PlatformBridge {
+  PlatformBridge._();
+
+  static const MethodChannel _channel = MethodChannel('br.com.megacheck/platform');
+
+  /// Returns Android app private files directory (context.filesDir).
+  static Future<String?> getFilesDir() async {
+    try {
+      final path = await _channel.invokeMethod<String>('getFilesDir');
+      return (path != null && path.isNotEmpty) ? path : null;
+    } on MissingPluginException {
+      return null;
+    } on PlatformException {
+      return null;
+    }
+  }
+
+  /// Opens the native Android share sheet; returns true if launched.
+  static Future<bool> shareText(String text, {String? subject}) async {
+    try {
+      final ok = await _channel.invokeMethod<bool>('shareText', {
+        'text': text,
+        'subject': subject ?? 'MegaCheck',
+      });
+      return ok == true;
+    } on MissingPluginException {
+      return false;
+    } on PlatformException {
+      return false;
+    }
+  }
+
+  /// Requests Android 13+ notification runtime permission if needed.
+  static Future<bool> requestNotificationPermission() async {
+    try {
+      final ok = await _channel.invokeMethod<bool>(
+        'requestNotificationPermission',
+      );
+      return ok == true;
+    } on MissingPluginException {
+      return false;
+    } on PlatformException {
+      return false;
+    }
+  }
+
+  /// Posts a local notification immediately (used for new draw alerts or testing).
+  static Future<bool> showNotification({
+    required String title,
+    required String body,
+    int id = 1001,
+  }) async {
+    try {
+      final ok = await _channel.invokeMethod<bool>('showNotification', {
+        'id': id,
+        'title': title,
+        'body': body,
+      });
+      return ok == true;
+    } on MissingPluginException {
+      return false;
+    } on PlatformException {
+      return false;
+    }
+  }
+
+  /// Schedules or cancels the background draw-check JobService.
+  static Future<bool> setBackgroundChecksEnabled(bool enabled) async {
+    try {
+      final ok = await _channel.invokeMethod<bool>(
+        'setBackgroundChecksEnabled',
+        {'enabled': enabled},
+      );
+      return ok == true;
+    } on MissingPluginException {
+      return false;
+    } on PlatformException {
+      return false;
+    }
+  }
+}

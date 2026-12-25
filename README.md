@@ -1,0 +1,84 @@
+# MegaCheck 🍀
+
+Aplicativo Android (Flutter / Material 3) completo para acompanhar **Mega-Sena** e **Lotofácil** em um só lugar — com histórico oficial offline embutido, atualização automática, conferência retroativa e futura dos seus jogos, detector de combinações já sorteadas, controle de **Bolões**, notificações em segundo plano e estatísticas avançadas.
+
+## 📥 Baixar e instalar (Android)
+
+Baixe o APK mais recente diretamente na aba **[Releases](https://github.com/jbcanto-wq/megacheck/releases/latest)**:
+
+1. No celular Android, baixe o arquivo `MegaCheck-v2.0.apk`.
+2. Abra o arquivo baixado e, se o sistema pedir, autorize **"Instalar apps desconhecidos"** para o navegador ou gerenciador de arquivos.
+3. Como o APK é distribuído fora da Play Store (assinatura local), o Google Play Protect pode exibir um aviso padrão — basta tocar em **Instalar mesmo assim**.
+4. Quem já tem a versão `1.0.0` instalada pode instalar a `2.0.0` **por cima**, mantendo os jogos salvos.
+
+> **Compatibilidade:** Android 7.0 (API 24) ou superior.
+
+---
+
+## ✨ Principais recursos
+
+### 1. Mega-Sena e Lotofácil no mesmo app
+- Alternância rápida no topo da tela entre **Mega-Sena** (6 a 20 de 60) e **Lotofácil** (15 a 20 de 25).
+- **Histórico completo offline já embutido** no APK:
+  - **Mega-Sena:** 3.099 concursos (do nº 1 em 11/03/1996 até o nº 3099 em 15/12/2026)
+  - **Lotofácil:** 3.861 concursos (do nº 1 em 29/09/2003 até o nº 3861 em 22/12/2026)
+- **Atualização automática** ao abrir o app (ou puxando para baixo / botão de sincronizar), usando duas fontes públicas com fallback automático.
+
+### 2. Seus jogos, checagem futura e histórico
+- Volante interativo com dicas opcionais de **frequência** ou **atraso** em cada dezena.
+- **Detector em tempo real:** avisa na hora se a combinação (ou parte de um jogo múltiplo) já ganhou o prêmio máximo em algum concurso anterior.
+- **Conferência retroativa:** mostra quantas vezes seu jogo teria acertado cada faixa (**Sena/Quina/Quadra/Terno** na Mega-Sena; **15/14/13/12/11** na Lotofácil).
+- **Acompanhamento de sorteios futuros:** monitora automaticamente todos os novos concursos lançados após o cadastro.
+- **Raio-X e "Trocar dezena":** analisa cada número e sugere alternativas (menos sorteadas, mais atrasadas ou mais sorteadas), mostrando na hora se a nova combinação fica inédita.
+- **Colagem rápida em lote:** cole vários jogos de uma mensagem do WhatsApp ou bloco de notas e salve todos com um toque.
+
+### 3. Controle de Bolões
+- Cadastre vários jogos no mesmo bolão, concurso alvo e tarifa extra opcional.
+- Controle **participantes, quantidade de cotas e status Pago / Pendente**.
+- Cálculo automático do valor por cota, total arrecadado e **divisão proporcional de prêmios**.
+- Compartilhamento da prestação de contas formatada para WhatsApp.
+
+### 4. Notificações em segundo plano
+- Serviço nativo Android (`JobScheduler`) que verifica periodicamente novos sorteios da Mega-Sena e Lotofácil (inclusive após reiniciar o celular) e envia alerta mostrando o seu melhor resultado.
+- Em **Ajustes**, é possível ligar/desligar e testar a notificação na hora.
+
+### 5. Estatísticas, Gráficos e Gerador de Jogos Inéditos
+- **Filtros por período/década:** *Tudo*, *Últ. 30*, *Últ. 100*, *Últ. 500*, *2020+*, *2010–19*, *2000–09* e *1996–99*.
+- Rankings de **mais sorteadas**, **menos sorteadas**, **mais atrasadas** e **mapa de calor**.
+- **Gráficos:** evolução recente de prêmios, distribuição por faixa/linha do volante e curva da soma das dezenas.
+- **Duplas e trincas** que mais saíram juntas.
+- **Gerador inteligente de jogos inéditos** com estratégias (*Aleatório Inédito*, *Equilibrado*, *Menos Sorteadas*, *Mais Atrasadas*, *Mais Sorteadas*) e opção de **dezenas fixas**.
+- **Tabela de chances e preços** (valores das apostas simples editáveis em Ajustes — padrão atual: R$ 6,00 Mega-Sena e R$ 3,50 Lotofácil).
+
+### 6. Ajustes, Tema Escuro e Backup
+- Tema **Claro**, **Escuro** ou **Sistema**.
+- **Exportar e importar backup** completo (jogos + bolões) em JSON.
+
+---
+
+## 🛠️ Como compilar o projeto
+
+Pré-requisitos: **Flutter 3.x** (testado com Flutter 3.50 / Dart 3.14) e **Android SDK**.
+
+```bash
+git clone https://github.com/jbcanto-wq/megacheck.git
+cd megacheck
+flutter pub get
+flutter analyze
+flutter test
+flutter build apk --release
+```
+
+O APK será gerado em `build/app/outputs/flutter-apk/app-release.apk`.
+
+---
+
+## ⚠️ Aviso importante
+
+- Este aplicativo é um projeto **independente e de código aberto**, sem qualquer vínculo oficial com a Caixa Econômica Federal.
+- Os resultados são obtidos de fontes públicas de loterias. Sempre confira bilhetes premiados nos canais oficiais da Caixa.
+- **Nota matemática:** na loteria, cada sorteio é independente. Toda aposta simples tem exatamente a mesma probabilidade de sair (**1 em 50.063.860** na Mega-Sena e **1 em 3.268.760** na Lotofácil), mesmo que a combinação seja inédita ou contenha dezenas atrasadas. **Jogue com responsabilidade.**
+
+## 📄 Licença
+
+Distribuído sob a licença [MIT](LICENSE).
