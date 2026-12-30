@@ -42,7 +42,7 @@ class _SettingsSheet extends StatelessWidget {
               padding: const EdgeInsets.fromLTRB(20, 4, 20, 28),
               children: [
                 const Text(
-                  'Ajustes e Backup (v2.0)',
+                  'Ajustes e Backup (v2.1)',
                   style: TextStyle(fontSize: 22, fontWeight: FontWeight.w900),
                 ),
                 const SizedBox(height: 16),
@@ -78,7 +78,7 @@ class _SettingsSheet extends StatelessWidget {
                 ),
                 const SizedBox(height: 16),
                 const Text(
-                  'Notificações e Atualização',
+                  'Alertas de Prêmio e Notificações',
                   style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w700),
                 ),
                 const SizedBox(height: 8),
@@ -87,11 +87,11 @@ class _SettingsSheet extends StatelessWidget {
                     children: [
                       SwitchListTile(
                         title: const Text(
-                          'Notificações de novos sorteios',
+                          'Notificações de prêmios e sorteios',
                           style: TextStyle(fontWeight: FontWeight.w700),
                         ),
                         subtitle: const Text(
-                          'Verifica em segundo plano e avisa quando sair Mega-Sena ou Lotofácil.',
+                          'Verifica em segundo plano e envia alerta prioritário com som e vibração toda vez que você ganhar prêmio.',
                         ),
                         value: s.notificationsEnabled,
                         onChanged: (val) => controller.updateSettings(
@@ -99,27 +99,67 @@ class _SettingsSheet extends StatelessWidget {
                         ),
                       ),
                       const Divider(height: 1),
-                      ListTile(
-                        leading: const Icon(Icons.notifications_active_outlined),
+                      SwitchListTile(
                         title: const Text(
-                          'Testar notificação agora',
+                          'Avisar somente quando ganhar prêmio',
                           style: TextStyle(fontWeight: FontWeight.w700),
+                        ),
+                        subtitle: const Text(
+                          'Silencia sorteios sem prêmio e toca apenas se algum jogo ou bolão for premiado.',
+                        ),
+                        value: s.notifyOnlyOnPrize,
+                        onChanged: s.notificationsEnabled
+                            ? (val) => controller.updateSettings(
+                                s.copyWith(notifyOnlyOnPrize: val),
+                              )
+                            : null,
+                      ),
+                      const Divider(height: 1),
+                      SwitchListTile(
+                        title: const Text(
+                          'Incluir Bolões nas notificações',
+                          style: TextStyle(fontWeight: FontWeight.w700),
+                        ),
+                        subtitle: const Text(
+                          'Avisa quando um bolão ganhar prêmio e já mostra o valor por cota.',
+                        ),
+                        value: s.notifyCheckBoloes,
+                        onChanged: s.notificationsEnabled
+                            ? (val) => controller.updateSettings(
+                                s.copyWith(notifyCheckBoloes: val),
+                              )
+                            : null,
+                      ),
+                      const Divider(height: 1),
+                      ListTile(
+                        leading: const Icon(
+                          Icons.emoji_events_outlined,
+                          color: MegaColors.goldDark,
+                        ),
+                        title: const Text(
+                          'Simular notificação de prêmio',
+                          style: TextStyle(fontWeight: FontWeight.w700),
+                        ),
+                        subtitle: const Text(
+                          'Veja como o alerta prioritário de prêmio aparece no celular.',
                         ),
                         onTap: () async {
                           await PlatformBridge.requestNotificationPermission();
                           final ok = await PlatformBridge.showNotification(
-                            id: 9999,
-                            title: 'MegaCheck 2.0 ativado!',
+                            id: 9998,
+                            title: '🎉 Você ganhou na Mega-Sena! (Exemplo)',
                             body:
-                                'Você receberá avisos sempre que saírem novos resultados da Mega-Sena e Lotofácil.',
+                                '• Meu Jogo: QUADRA! (4 acertos) — R\$ 1.085,40\n'
+                                '• Bolão da Família: QUINA! (5 acertos) — R\$ 42.150,00 (R\$ 10.537,50/cota)',
+                            isPrize: true,
                           );
                           if (context.mounted) {
                             ScaffoldMessenger.of(context).showSnackBar(
                               SnackBar(
                                 content: Text(
                                   ok
-                                      ? 'Notificação de teste enviada!'
-                                      : 'Permissão de notificação pendente no Android.',
+                                      ? 'Alerta de prêmio de exemplo enviado!'
+                                      : 'Autorize as notificações do MegaCheck no Android.',
                                 ),
                               ),
                             );

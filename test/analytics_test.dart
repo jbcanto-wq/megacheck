@@ -6,6 +6,7 @@ import 'package:megacheck/models/saved_game.dart';
 import 'package:megacheck/services/analytics_service.dart';
 import 'package:megacheck/services/bulk_parser.dart';
 import 'package:megacheck/services/formatters.dart';
+import 'package:megacheck/services/prize_checker.dart';
 
 void main() {
   final sampleMegaDraws = [
@@ -206,5 +207,62 @@ void main() {
     expect(rows.firstWhere((r) => r.count == 20).price, 232560.00);
     expect(formatCurrency(15317036.35), 'R\$ 15.317.036,35');
     expect(formatCompactCurrency(1000000000), 'R\$ 1,00 bi');
+  });
+
+  test('PrizeChecker calculates exact multi-bet payouts and bolão alerts', () {
+    // Mega-Sena draw 100: [10, 20, 30, 40, 50, 60]
+    // Multiple bet of 7 numbers hitting 5 -> 2 Quinas + 5 Quadras
+    final sevenBet = SavedGame(
+      id: 'm7',
+      name: 'Múltipla 7',
+      numbers: [10, 20, 30, 40, 50, 1, 2],
+      createdAt: DateTime(2026, 12, 1),
+      registeredAfterConcurso: 99,
+    );
+    final bolao = Bolao(
+      id: 'bp',
+      name: 'Família',
+      lottery: LotteryType.megasena,
+      games: const [
+        [10, 20, 30, 40, 1, 2], // Quadra -> R$ 850
+      ],
+      participants: const [
+        BolaoParticipant(id: 'p1', name: 'Ana', quotas: 2, paid: true),
+        BolaoParticipant(id: 'p2', name: 'João', quotas: 2, paid: true),
+      ],
+      createdAt: DateTime(2026, 12, 1),
+    );
+    final nonWinner = SavedGame(
+      id: 'nw',
+      name: 'Sem prêmio',
+      numbers: [10, 20, 30, 1, 2, 3], // 3 hits (terno != prize)
+      createdAt: DateTime(2026, 12, 1),
+      registeredAfterConcurso: 99,
+    );
+
+    final winners = PrizeChecker.findWinnersForDraw(
+      draw: sampleMegaDraws.first,
+      lottery: LotteryType.megasena,
+      games: [sevenBet, nonWinner],
+      boloes: [bolao],
+    );
+
+    expect(winners.length, 2); // nonWinner excluded!
+    // 2 * 45000 + 5 * 850 = 94250
+    expect(winners.first.name, 'Múltipla 7');
+    expect(winners.first.totalPrize, 94250.0);
+    expect(winners.last.isBolao, isTrue);
+    expect(winners.last.totalPrize, 850.0);
+    expect(winners.last.prizePerQuota, 212.5);
+
+    final msg = PrizeChecker.formatPrizeNotification(
+      lottery: LotteryType.megasena,
+      concurso: 100,
+      winners: winners,
+    );
+    expect(msg.title, contains('Você ganhou na Mega-Sena!'));
+    expect(msg.body, contains('Múltipla 7'));
+    expect(msg.body, contains('Bolão Família'));
+    expect(msg.body, contains('cota'));
   });
 }

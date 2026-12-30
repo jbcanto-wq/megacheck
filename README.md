@@ -6,10 +6,10 @@ Aplicativo Android (Flutter / Material 3) completo para acompanhar **Mega-Sena**
 
 Baixe o APK mais recente diretamente na aba **[Releases](https://github.com/jbcanto-wq/megacheck/releases/latest)**:
 
-1. No celular Android, baixe o arquivo `MegaCheck-v2.0.apk`.
+1. No celular Android, baixe o arquivo `MegaCheck-v2.1.apk`.
 2. Abra o arquivo baixado e, se o sistema pedir, autorize **"Instalar apps desconhecidos"** para o navegador ou gerenciador de arquivos.
 3. Como o APK é distribuído fora da Play Store (assinatura local), o Google Play Protect pode exibir um aviso padrão — basta tocar em **Instalar mesmo assim**.
-4. Quem já tem a versão `1.0.0` instalada pode instalar a `2.0.0` **por cima**, mantendo os jogos salvos.
+4. Quem já tem a versão `1.0.0` ou `2.0.0` instalada pode instalar a `2.1.0` **por cima**, mantendo os jogos e bolões salvos.
 
 > **Compatibilidade:** Android 7.0 (API 24) ou superior.
 
@@ -38,9 +38,12 @@ Baixe o APK mais recente diretamente na aba **[Releases](https://github.com/jbca
 - Cálculo automático do valor por cota, total arrecadado e **divisão proporcional de prêmios**.
 - Compartilhamento da prestação de contas formatada para WhatsApp.
 
-### 4. Notificações em segundo plano
-- Serviço nativo Android (`JobScheduler`) que verifica periodicamente novos sorteios da Mega-Sena e Lotofácil (inclusive após reiniciar o celular) e envia alerta mostrando o seu melhor resultado.
-- Em **Ajustes**, é possível ligar/desligar e testar a notificação na hora.
+### 4. Alertas Prioritários de Prêmio e Notificações
+- Canal exclusivo de **prioridade alta** com som, vibração especial e cor dourada toda vez que algum **jogo salvo ou Bolão** ganhar prêmio (Quadra/Quina/Sena na Mega-Sena; 11 a 15 acertos na Lotofácil).
+- **Cálculo exato de apostas múltiplas** (ex.: 7 dezenas acertando 5 = 2 Quinas + 5 Quadras) e valor por cota para Bolões.
+- Banner dourado comemorativo dentro do app quando o último concurso tiver prêmio.
+- Opções em **Ajustes**: *"Avisar somente quando ganhar prêmio"*, *"Incluir Bolões nas notificações"* e botão **"Simular notificação de prêmio"**.
+- Serviço nativo Android (`JobScheduler`) que verifica em segundo plano mesmo com o app fechado (inclusive após reiniciar o celular).
 
 ### 5. Estatísticas, Gráficos e Gerador de Jogos Inéditos
 - **Filtros por período/década:** *Tudo*, *Últ. 30*, *Últ. 100*, *Últ. 500*, *2020+*, *2010–19*, *2000–09* e *1996–99*.

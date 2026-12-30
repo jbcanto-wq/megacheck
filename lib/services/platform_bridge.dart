@@ -46,23 +46,44 @@ class PlatformBridge {
     }
   }
 
-  /// Posts a local notification immediately (used for new draw alerts or testing).
+  /// Posts a local notification immediately.
+  /// When [isPrize] is true, uses the HIGH priority prize channel with celebration vibration/sound.
   static Future<bool> showNotification({
     required String title,
     required String body,
     int id = 1001,
+    bool isPrize = false,
   }) async {
     try {
       final ok = await _channel.invokeMethod<bool>('showNotification', {
         'id': id,
         'title': title,
         'body': body,
+        'isPrize': isPrize,
       });
       return ok == true;
     } on MissingPluginException {
       return false;
     } on PlatformException {
       return false;
+    }
+  }
+
+  /// Records that a draw concurso was already checked/notified by Flutter,
+  /// avoiding duplicate alerts from the background Android JobService.
+  static Future<void> markConcursoNotified({
+    required String lotteryId,
+    required int concurso,
+  }) async {
+    try {
+      await _channel.invokeMethod<bool>('markConcursoNotified', {
+        'lotteryId': lotteryId,
+        'concurso': concurso,
+      });
+    } on MissingPluginException {
+      // No-op outside Android runtime.
+    } on PlatformException {
+      // No-op on failure.
     }
   }
 

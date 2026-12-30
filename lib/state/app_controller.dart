@@ -11,6 +11,7 @@ import '../models/settings.dart';
 import '../services/analytics_service.dart';
 import '../services/mega_api_service.dart';
 import '../services/platform_bridge.dart';
+import '../services/prize_checker.dart';
 import '../services/storage_service.dart';
 
 class AppController extends ChangeNotifier {
@@ -200,6 +201,7 @@ class AppController extends ChangeNotifier {
 
     for (final target in targets) {
       try {
+        final prevMax = latestConcursoFor(target);
         final result = await _api.syncDraws(
           lottery: target,
           currentDraws: drawsFor(target),
@@ -220,19 +222,59 @@ class AppController extends ChangeNotifier {
 
         totalNew += result.newDrawsCount;
         if (result.newDrawsCount > 0) {
-          final latest = result.draws.first;
-          final hitsMsg = _buildBestHitSummary(target, latest);
+          final newDraws = result.draws
+              .where((d) => d.concurso > prevMax)
+              .toList()
+            ..sort((a, b) => a.concurso.compareTo(b.concurso));
+
           messages.add(
             '${target.displayName}: ${result.newDrawsCount} novo(s) • Conc. ${result.latestConcurso}',
           );
+
           if (_settings.notificationsEnabled) {
-            await PlatformBridge.showNotification(
-              id: target == LotteryType.megasena ? 2001 : 2002,
-              title:
-                  'Novo resultado da ${target.displayName} (${result.latestConcurso})',
-              body: hitsMsg ?? 'Confira as dezenas sorteadas no MegaCheck!',
-            );
+            var notifiedPrize = false;
+            for (final draw in newDraws) {
+              final winners = PrizeChecker.findWinnersForDraw(
+                draw: draw,
+                lottery: target,
+                games: _games,
+                boloes: _boloes,
+                includeBoloes: _settings.notifyCheckBoloes,
+              );
+              if (winners.isNotEmpty) {
+                notifiedPrize = true;
+                final msg = PrizeChecker.formatPrizeNotification(
+                  lottery: target,
+                  concurso: draw.concurso,
+                  winners: winners,
+                );
+                await PlatformBridge.showNotification(
+                  id: (target == LotteryType.megasena ? 4000 : 5000) +
+                      (draw.concurso % 900),
+                  title: msg.title,
+                  body: msg.body,
+                  isPrize: true,
+                );
+              }
+            }
+
+            if (!notifiedPrize && !_settings.notifyOnlyOnPrize) {
+              final latest = result.draws.first;
+              final hitsMsg = _buildBestHitSummary(target, latest);
+              await PlatformBridge.showNotification(
+                id: target == LotteryType.megasena ? 2001 : 2002,
+                title:
+                    'Novo resultado da ${target.displayName} (${result.latestConcurso})',
+                body: hitsMsg ?? 'Confira as dezenas sorteadas no MegaCheck!',
+                isPrize: false,
+              );
+            }
           }
+
+          await PlatformBridge.markConcursoNotified(
+            lotteryId: target.id,
+            concurso: result.latestConcurso,
+          );
         }
       } catch (e) {
         firstError ??= e.toString().replaceFirst('Exception: ', '');
@@ -252,6 +294,34 @@ class AppController extends ChangeNotifier {
     _isSyncing = false;
     notifyListeners();
     return firstError == null;
+  }
+
+  List<WinningEntry> latestDrawWinnersFor(LotteryType lottery) {
+    final list = drawsFor(lottery);
+    if (list.isEmpty) return const [];
+    return PrizeChecker.findWinnersForDraw(
+      draw: list.first,
+      lottery: lottery,
+      games: _games,
+      boloes: _boloes,
+      includeBoloes: _settings.notifyCheckBoloes,
+    );
+  }
+
+  bool shouldShowPrizeCelebration(LotteryType lottery) {
+    final winners = latestDrawWinnersFor(lottery);
+    if (winners.isEmpty) return false;
+    final latest = latestConcursoFor(lottery);
+    return latest > _settings.dismissedPrizeFor(lottery);
+  }
+
+  Future<void> dismissPrizeCelebration(LotteryType lottery) async {
+    final latest = latestConcursoFor(lottery);
+    _settings = lottery == LotteryType.megasena
+        ? _settings.copyWith(dismissedPrizeMega: latest)
+        : _settings.copyWith(dismissedPrizeLoto: latest);
+    notifyListeners();
+    await _storage.saveSettings(_settings);
   }
 
   String? _buildBestHitSummary(LotteryType lottery, MegaDraw draw) {

@@ -16,7 +16,7 @@ class MainActivity : FlutterActivity() {
 
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
-        NotificationHelper.ensureChannel(applicationContext)
+        NotificationHelper.ensureChannels(applicationContext)
 
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, channelName)
             .setMethodCallHandler { call, result ->
@@ -66,8 +66,29 @@ class MainActivity : FlutterActivity() {
                         val id = call.argument<Int>("id") ?: 1001
                         val title = call.argument<String>("title") ?: "MegaCheck"
                         val body = call.argument<String>("body") ?: ""
-                        val ok = NotificationHelper.show(applicationContext, id, title, body)
+                        val isPrize = call.argument<Boolean>("isPrize") ?: false
+                        val ok = NotificationHelper.show(
+                            applicationContext,
+                            id,
+                            title,
+                            body,
+                            isPrize = isPrize,
+                        )
                         result.success(ok)
+                    }
+                    "markConcursoNotified" -> {
+                        val lotteryId = call.argument<String>("lotteryId") ?: ""
+                        val concurso = call.argument<Int>("concurso") ?: 0
+                        if (lotteryId.isNotBlank() && concurso > 0) {
+                            DrawCheckJobService.markConcursoNotified(
+                                applicationContext,
+                                lotteryId,
+                                concurso,
+                            )
+                            result.success(true)
+                        } else {
+                            result.success(false)
+                        }
                     }
                     "setBackgroundChecksEnabled" -> {
                         val enabled = call.argument<Boolean>("enabled") ?: false

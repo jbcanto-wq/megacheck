@@ -6,35 +6,57 @@ import android.app.NotificationManager
 import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
+import android.graphics.Color
 import android.os.Build
 
 object NotificationHelper {
-    const val CHANNEL_ID = "megacheck_results"
-    private const val CHANNEL_NAME = "Resultados de Sorteios"
-    private const val CHANNEL_DESC = "Avisa quando saem novos resultados da Mega-Sena e Lotofácil"
+    const val CHANNEL_RESULTS_ID = "megacheck_results"
+    const val CHANNEL_PRIZES_ID = "megacheck_prizes"
 
-    fun ensureChannel(context: Context) {
+    fun ensureChannels(context: Context) {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
             val manager =
                 context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
-            val existing = manager.getNotificationChannel(CHANNEL_ID)
-            if (existing == null) {
-                val channel = NotificationChannel(
-                    CHANNEL_ID,
-                    CHANNEL_NAME,
+
+            if (manager.getNotificationChannel(CHANNEL_RESULTS_ID) == null) {
+                val resultsChannel = NotificationChannel(
+                    CHANNEL_RESULTS_ID,
+                    "Resultados de Sorteios",
                     NotificationManager.IMPORTANCE_DEFAULT,
                 ).apply {
-                    description = CHANNEL_DESC
+                    description = "Avisa quando saem novos resultados da Mega-Sena e Lotofácil"
                 }
-                manager.createNotificationChannel(channel)
+                manager.createNotificationChannel(resultsChannel)
+            }
+
+            if (manager.getNotificationChannel(CHANNEL_PRIZES_ID) == null) {
+                val prizeChannel = NotificationChannel(
+                    CHANNEL_PRIZES_ID,
+                    "Prêmios Ganhos!",
+                    NotificationManager.IMPORTANCE_HIGH,
+                ).apply {
+                    description =
+                        "Alerta prioritário com som e vibração toda vez que seus números ganham prêmio"
+                    enableLights(true)
+                    lightColor = Color.rgb(245, 166, 35)
+                    enableVibration(true)
+                    vibrationPattern = longArrayOf(0, 180, 100, 180, 100, 340)
+                }
+                manager.createNotificationChannel(prizeChannel)
             }
         }
     }
 
     @Suppress("DEPRECATION")
-    fun show(context: Context, id: Int, title: String, body: String): Boolean {
+    fun show(
+        context: Context,
+        id: Int,
+        title: String,
+        body: String,
+        isPrize: Boolean = false,
+    ): Boolean {
         return try {
-            ensureChannel(context)
+            ensureChannels(context)
             val launchIntent = context.packageManager.getLaunchIntentForPackage(context.packageName)
                 ?.apply { flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP }
             val pendingIntent = if (launchIntent != null) {
@@ -48,10 +70,24 @@ object NotificationHelper {
                 null
             }
 
+            val channelId = if (isPrize) CHANNEL_PRIZES_ID else CHANNEL_RESULTS_ID
             val builder = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-                Notification.Builder(context, CHANNEL_ID)
+                Notification.Builder(context, channelId)
             } else {
-                Notification.Builder(context)
+                Notification.Builder(context).apply {
+                    if (isPrize) {
+                        setPriority(Notification.PRIORITY_HIGH)
+                        setDefaults(Notification.DEFAULT_ALL)
+                    } else {
+                        setPriority(Notification.PRIORITY_DEFAULT)
+                    }
+                }
+            }
+
+            if (isPrize) {
+                builder.setColor(Color.rgb(245, 166, 35))
+            } else {
+                builder.setColor(Color.rgb(0, 151, 57))
             }
 
             val notification = builder

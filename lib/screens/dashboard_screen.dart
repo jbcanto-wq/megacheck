@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import '../models/lottery_type.dart';
 import '../services/analytics_service.dart';
 import '../services/formatters.dart';
+import '../services/prize_checker.dart';
 import '../state/app_controller.dart';
 import '../theme/app_theme.dart';
 import '../widgets/draw_card.dart';
@@ -56,12 +57,23 @@ class DashboardScreen extends StatelessWidget {
       lottery: lottery,
     );
     final accTotals = controller.accumulatedHitsForActiveLottery;
+    final showPrize = controller.shouldShowPrizeCelebration(lottery);
+    final winners = showPrize
+        ? controller.latestDrawWinnersFor(lottery)
+        : const <WinningEntry>[];
 
     return RefreshIndicator(
       onRefresh: () => controller.syncNow(syncAll: true),
       child: ListView(
         padding: const EdgeInsets.fromLTRB(16, 8, 16, 28),
         children: [
+          if (showPrize && winners.isNotEmpty)
+            _PrizeCelebrationBanner(
+              lottery: lottery,
+              concurso: latest.concurso,
+              winners: winners,
+              onDismiss: () => controller.dismissPrizeCelebration(lottery),
+            ),
           if (controller.syncSuccessMessage != null)
             _BannerNotice(
               icon: Icons.check_circle_rounded,
@@ -832,6 +844,108 @@ class _MiniStatCard extends StatelessWidget {
             ),
           ],
         ),
+      ),
+    );
+  }
+}
+
+class _PrizeCelebrationBanner extends StatelessWidget {
+  const _PrizeCelebrationBanner({
+    required this.lottery,
+    required this.concurso,
+    required this.winners,
+    required this.onDismiss,
+  });
+
+  final LotteryType lottery;
+  final int concurso;
+  final List<WinningEntry> winners;
+  final VoidCallback onDismiss;
+
+  @override
+  Widget build(BuildContext context) {
+    final totalPrize = winners.fold<double>(0, (s, w) => s + w.totalPrize);
+    return Container(
+      margin: const EdgeInsets.only(bottom: 12),
+      padding: const EdgeInsets.fromLTRB(14, 12, 8, 12),
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(20),
+        gradient: const LinearGradient(
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+          colors: [Color(0xFFFFD666), Color(0xFFF5A623)],
+        ),
+        boxShadow: [
+          BoxShadow(
+            color: MegaColors.gold.withValues(alpha: 0.35),
+            blurRadius: 16,
+            offset: const Offset(0, 6),
+          ),
+        ],
+      ),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Container(
+            width: 40,
+            height: 40,
+            decoration: BoxDecoration(
+              color: Colors.white.withValues(alpha: 0.32),
+              shape: BoxShape.circle,
+            ),
+            child: const Icon(
+              Icons.emoji_events_rounded,
+              color: Color(0xFF422700),
+              size: 24,
+            ),
+          ),
+          const SizedBox(width: 10),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  '🎉 Parabéns! Prêmio na ${lottery.displayName} (Conc. $concurso)',
+                  style: const TextStyle(
+                    color: Color(0xFF2D1B00),
+                    fontWeight: FontWeight.w900,
+                    fontSize: 14,
+                  ),
+                ),
+                const SizedBox(height: 4),
+                for (final w in winners.take(4))
+                  Text(
+                    '• ${w.isBolao ? "Bolão ${w.name}" : w.name}: '
+                    '${lottery.hitLabel(w.bestHitCount)} (${w.bestHitCount} acertos)'
+                    '${w.totalPrize > 0 ? " — ${formatCurrency(w.totalPrize)}" : ""}'
+                    '${w.isBolao && w.totalQuotas > 0 && w.totalPrize > 0 ? " (${formatCurrency(w.prizePerQuota)}/cota)" : ""}',
+                    style: const TextStyle(
+                      color: Color(0xFF3E2600),
+                      fontSize: 12,
+                      fontWeight: FontWeight.w700,
+                      height: 1.35,
+                    ),
+                  ),
+                if (totalPrize > 0 && winners.length > 1) ...[
+                  const SizedBox(height: 4),
+                  Text(
+                    'Total estimado: ${formatCurrency(totalPrize)}',
+                    style: const TextStyle(
+                      color: Color(0xFF261500),
+                      fontWeight: FontWeight.w900,
+                      fontSize: 12.8,
+                    ),
+                  ),
+                ],
+              ],
+            ),
+          ),
+          IconButton(
+            onPressed: onDismiss,
+            icon: const Icon(Icons.close_rounded, color: Color(0xFF422700)),
+            visualDensity: VisualDensity.compact,
+          ),
+        ],
       ),
     );
   }
