@@ -82,6 +82,11 @@ O APK será gerado em `build/app/outputs/flutter-apk/app-release.apk`.
 - Os resultados são obtidos de fontes públicas de loterias. Sempre confira bilhetes premiados nos canais oficiais da Caixa.
 - **Nota matemática:** na loteria, cada sorteio é independente. Toda aposta simples tem exatamente a mesma probabilidade de sair (**1 em 50.063.860** na Mega-Sena e **1 em 3.268.760** na Lotofácil), mesmo que a combinação seja inédita ou contenha dezenas atrasadas. **Jogue com responsabilidade.**
 
+## Meus outros apps
+
+- [Fórmula 1 em Português](https://github.com/jbcanto-wq/formula-1-em-portugues): acompanhe a F1
+- [Controle de Entregas](https://github.com/jbcanto-wq/Entregas-): acompanhe suas compras
+
 ## 📄 Licença
 
 Distribuído sob a licença [MIT](LICENSE).
