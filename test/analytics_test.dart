@@ -265,4 +265,23 @@ void main() {
     expect(msg.body, contains('Bolão Família'));
     expect(msg.body, contains('cota'));
   });
+
+  test('alerta respeita concurso alvo e acompanhar futuros', () {
+    SavedGame game({int? target, bool track = true, int after = 99}) =>
+        SavedGame(
+          id: 'g',
+          name: 'g',
+          numbers: [10, 20, 30, 40, 50, 60],
+          createdAt: DateTime(2026, 12, 1),
+          registeredAfterConcurso: after,
+          targetConcurso: target,
+          trackAllFuture: track,
+        );
+
+    expect(game().participatesIn(100), isTrue);
+    expect(game(after: 100).participatesIn(100), isFalse);
+    expect(game(track: false).participatesIn(100), isFalse);
+    expect(game(track: false, target: 100).participatesIn(100), isTrue);
+    expect(game(track: false, target: 101).participatesIn(100), isFalse);
+  });
 }

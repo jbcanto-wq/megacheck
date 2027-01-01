@@ -32,6 +32,31 @@ class PlatformBridge {
     }
   }
 
+  /// Abre o seletor do Android para salvar um arquivo.
+  /// Retorna false se o usuário cancelar ou der erro.
+  static Future<bool> saveFile(String content, String fileName) async {
+    try {
+      final ok = await _channel.invokeMethod<bool>('saveFile', {
+        'content': content,
+        'fileName': fileName,
+      });
+      return ok == true;
+    } on MissingPluginException {
+      return false;
+    } on PlatformException {
+      return false;
+    }
+  }
+
+  /// Abre o seletor do Android e lê o arquivo; null se cancelar.
+  static Future<String?> openFile() async {
+    try {
+      return await _channel.invokeMethod<String>('openFile');
+    } on MissingPluginException {
+      return null;
+    }
+  }
+
   /// Requests Android 13+ notification runtime permission if needed.
   static Future<bool> requestNotificationPermission() async {
     try {
@@ -66,6 +91,21 @@ class PlatformBridge {
       return false;
     } on PlatformException {
       return false;
+    }
+  }
+
+  /// Concursos já notificados pelo serviço em segundo plano.
+  static Future<Set<int>> getBackgroundNotified(String lotteryId) async {
+    try {
+      final list = await _channel.invokeListMethod<int>(
+        'getBackgroundNotified',
+        {'lotteryId': lotteryId},
+      );
+      return (list ?? const <int>[]).toSet();
+    } on MissingPluginException {
+      return {};
+    } on PlatformException {
+      return {};
     }
   }
 

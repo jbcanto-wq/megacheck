@@ -6,10 +6,10 @@ Aplicativo Android (Flutter / Material 3) completo para acompanhar **Mega-Sena**
 
 Baixe o APK mais recente diretamente na aba **[Releases](https://github.com/jbcanto-wq/megacheck/releases/latest)**:
 
-1. No celular Android, baixe o arquivo `MegaCheck-v2.1.apk`.
+1. No celular Android, baixe o arquivo `MegaCheck-v2.2.apk`.
 2. Abra o arquivo baixado e, se o sistema pedir, autorize **"Instalar apps desconhecidos"** para o navegador ou gerenciador de arquivos.
 3. Como o APK é distribuído fora da Play Store (assinatura local), o Google Play Protect pode exibir um aviso padrão — basta tocar em **Instalar mesmo assim**.
-4. Quem já tem a versão `1.0.0` ou `2.0.0` instalada pode instalar a `2.1.0` **por cima**, mantendo os jogos e bolões salvos.
+4. **Vindo da `2.1.0` ou anterior:** a assinatura do app mudou na `2.2.0`. Antes, exporte o backup em **Ajustes**, desinstale, instale a nova versão e importe o backup.
 
 > **Compatibilidade:** Android 7.0 (API 24) ou superior.
 
@@ -55,7 +55,7 @@ Baixe o APK mais recente diretamente na aba **[Releases](https://github.com/jbca
 
 ### 6. Ajustes, Tema Escuro e Backup
 - Tema **Claro**, **Escuro** ou **Sistema**.
-- **Exportar e importar backup** completo (jogos + bolões) em JSON.
+- **Exportar e importar backup** completo (jogos + bolões) em JSON, por texto ou arquivo.
 
 ---
 
@@ -73,6 +73,12 @@ flutter build apk --release
 ```
 
 O APK será gerado em `build/app/outputs/flutter-apk/app-release.apk`.
+
+---
+
+### Assinatura das releases
+
+O GitHub Actions precisa de dois *secrets* (Settings → Secrets and variables → Actions): `KEYSTORE_BASE64` (arquivo `.jks` em base64, alias `megacheck`) e `KEYSTORE_PASSWORD`. Guarde uma cópia da chave: sem ela não dá para atualizar o app por cima.
 
 ---
 

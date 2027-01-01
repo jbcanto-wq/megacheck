@@ -43,6 +43,11 @@ class SavedGame {
     return mask;
   }
 
+  /// Se o jogo está valendo para este concurso (para alertas de prêmio).
+  bool participatesIn(int concurso) =>
+      targetConcurso == concurso ||
+      (trackAllFuture && concurso > registeredAfterConcurso);
+
   SavedGame copyWith({
     String? id,
     String? name,

@@ -84,7 +84,7 @@ class PrizeChecker {
     final minPrizeHit = lottery.prizeHits.reduce((a, b) => a < b ? a : b);
 
     for (final g in games) {
-      if (g.lottery != lottery) continue;
+      if (g.lottery != lottery || !g.participatesIn(draw.concurso)) continue;
       final hits = draw.countMatchesWithMask(g.numberMask);
       if (hits >= minPrizeHit) {
         final breakdown = calculateMultiBetBreakdown(

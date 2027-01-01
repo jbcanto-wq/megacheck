@@ -42,7 +42,7 @@ class _SettingsSheet extends StatelessWidget {
               padding: const EdgeInsets.fromLTRB(20, 4, 20, 28),
               children: [
                 const Text(
-                  'Ajustes e Backup (v2.1)',
+                  'Ajustes e Backup (v2.2)',
                   style: TextStyle(fontSize: 22, fontWeight: FontWeight.w900),
                 ),
                 const SizedBox(height: 16),
@@ -305,6 +305,27 @@ class _SettingsSheet extends StatelessWidget {
                       ),
                       const Divider(height: 1),
                       ListTile(
+                        leading: const Icon(Icons.save_alt_rounded),
+                        title: const Text(
+                          'Salvar backup em arquivo',
+                          style: TextStyle(fontWeight: FontWeight.w700),
+                        ),
+                        onTap: controller.allGames.isEmpty &&
+                                controller.allBoloes.isEmpty
+                            ? null
+                            : () => _saveBackupFile(context),
+                      ),
+                      const Divider(height: 1),
+                      ListTile(
+                        leading: const Icon(Icons.folder_open_rounded),
+                        title: const Text(
+                          'Restaurar backup de arquivo',
+                          style: TextStyle(fontWeight: FontWeight.w700),
+                        ),
+                        onTap: () => _openBackupFile(context),
+                      ),
+                      const Divider(height: 1),
+                      ListTile(
                         leading: const Icon(Icons.download_rounded),
                         title: const Text(
                           'Importar backup JSON',
@@ -416,8 +437,39 @@ class _SettingsSheet extends StatelessWidget {
       ),
     );
     if (confirmed == true && context.mounted) {
+      await _importBackup(context, textCtrl.text);
+    }
+  }
+
+  Future<void> _saveBackupFile(BuildContext context) async {
+    final date = DateTime.now().toIso8601String().substring(0, 10);
+    final ok = await PlatformBridge.saveFile(
+      controller.exportGamesJson(),
+      'megacheck-backup-$date.json',
+    );
+    if (ok && context.mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Backup salvo!')),
+      );
+    }
+  }
+
+  Future<void> _openBackupFile(BuildContext context) async {
+    try {
+      final raw = await PlatformBridge.openFile();
+      if (raw != null && context.mounted) await _importBackup(context, raw);
+    } on PlatformException catch (e) {
+      if (context.mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(e.message ?? 'Erro ao abrir o arquivo.')),
+        );
+      }
+    }
+  }
+
+  Future<void> _importBackup(BuildContext context, String raw) async {
       try {
-        final res = await controller.importBackupJson(textCtrl.text);
+        final res = await controller.importBackupJson(raw);
         if (context.mounted) {
           ScaffoldMessenger.of(context).showSnackBar(
             SnackBar(
@@ -434,6 +486,5 @@ class _SettingsSheet extends StatelessWidget {
           );
         }
       }
-    }
   }
 }

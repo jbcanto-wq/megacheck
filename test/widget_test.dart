@@ -58,10 +58,28 @@ class _FakeStorageService extends StorageService {
   );
 
   @override
+  Future<void> saveGames(List<SavedGame> games) async {}
+
+  @override
+  Future<void> saveBoloes(List<Bolao> boloes) async {}
+
+  @override
   Future<void> saveSettings(AppSettings settings) async {}
 }
 
 void main() {
+  test('importar o mesmo backup duas vezes não duplica', () async {
+    final controller = AppController(storage: _FakeStorageService());
+    const raw = '{"games":[{"id":"a","numbers":[1,2,3,4,5,6]}],'
+        '"boloes":[{"id":"b","games":[[1,2,3,4,5,6]]}]}';
+
+    final first = await controller.importBackupJson(raw);
+    final second = await controller.importBackupJson(raw);
+
+    expect((first.gamesAdded, first.boloesAdded), (1, 1));
+    expect((second.gamesAdded, second.boloesAdded), (0, 0));
+  });
+
   testWidgets('MegaCheck v2.0 switches smoothly between Mega-Sena and Lotofácil', (
     WidgetTester tester,
   ) async {

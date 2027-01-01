@@ -6,6 +6,7 @@ import android.app.job.JobScheduler
 import android.app.job.JobService
 import android.content.ComponentName
 import android.content.Context
+import android.content.SharedPreferences
 import org.json.JSONArray
 import org.json.JSONObject
 import java.io.File
@@ -112,11 +113,12 @@ class DrawCheckJobService : JobService() {
         val unitPrizes = parseUnitPrizes(latest, drawSize)
 
         val wins = mutableListOf<WinLine>()
-        wins.addAll(checkSavedGamesForWins(lotteryId, drawnSet, drawSize, prizeHits, unitPrizes))
+        wins.addAll(checkSavedGamesForWins(lotteryId, concurso, drawnSet, drawSize, prizeHits, unitPrizes))
         if (notifyCheckBoloes) {
             wins.addAll(checkBoloesForWins(lotteryId, concurso, drawnSet, drawSize, prizeHits, unitPrizes))
         }
 
+        var shown = false
         if (wins.isNotEmpty()) {
             val totalPrize = wins.sumOf { it.prizeValue }
             val lines = wins.take(6).map { w ->
@@ -138,7 +140,7 @@ class DrawCheckJobService : JobService() {
                 lines.add("Total estimado: ${formatBrl(totalPrize)}")
             }
 
-            NotificationHelper.show(
+            shown = NotificationHelper.show(
                 context = applicationContext,
                 id = notifIdPrize,
                 title = "🎉 Você ganhou na $label! (Conc. $concurso)",
@@ -148,13 +150,13 @@ class DrawCheckJobService : JobService() {
         } else if (!notifyOnlyOnPrize) {
             val numbersText =
                 drawnSet.sorted().joinToString(" - ") { it.toString().padStart(2, '0') }
-            val bestInfo = computeBestNonWinningSummary(lotteryId, drawnSet)
+            val bestInfo = computeBestNonWinningSummary(lotteryId, concurso, drawnSet)
             val body = if (bestInfo != null) {
                 "$numbersText\n$bestInfo"
             } else {
                 "Dezenas: $numbersText"
             }
-            NotificationHelper.show(
+            shown = NotificationHelper.show(
                 context = applicationContext,
                 id = notifIdResult,
                 title = "Novo resultado da $label (Conc. $concurso)",
@@ -164,6 +166,15 @@ class DrawCheckJobService : JobService() {
         }
 
         prefs.edit().putInt(lastNotifiedKey, concurso).apply()
+        if (shown) rememberShown(prefs, lotteryId, concurso)
+    }
+
+    private fun rememberShown(prefs: SharedPreferences, lotteryId: String, concurso: Int) {
+        val key = "bg_shown_$lotteryId"
+        val list = (prefs.getStringSet(key, emptySet()) ?: emptySet())
+            .mapNotNull { it.toIntOrNull() }
+        val updated = (list + concurso).sortedDescending().take(50)
+        prefs.edit().putStringSet(key, updated.map { it.toString() }.toSet()).apply()
     }
 
     private fun parseUnitPrizes(json: JSONObject, drawSize: Int): Map<Int, Double> {
@@ -201,6 +212,7 @@ class DrawCheckJobService : JobService() {
 
     private fun checkSavedGamesForWins(
         lotteryId: String,
+        concurso: Int,
         drawn: Set<Int>,
         drawSize: Int,
         prizeHits: List<Int>,
@@ -216,6 +228,7 @@ class DrawCheckJobService : JobService() {
                 val obj = arr.optJSONObject(i) ?: continue
                 val gLottery = obj.optString("lottery", "megasena")
                 if (gLottery != lotteryId) continue
+                if (!participatesIn(obj, concurso)) continue
                 val nums = obj.optJSONArray("numbers") ?: continue
                 val ticketSize = nums.length()
                 var hits = 0
@@ -299,7 +312,14 @@ class DrawCheckJobService : JobService() {
         return out
     }
 
-    private fun computeBestNonWinningSummary(lotteryId: String, drawn: Set<Int>): String? {
+    private fun participatesIn(game: JSONObject, concurso: Int): Boolean {
+        val target = if (game.isNull("targetConcurso")) 0 else game.optInt("targetConcurso", 0)
+        return target == concurso ||
+            (game.optBoolean("trackAllFuture", true) &&
+                concurso > game.optInt("registeredAfterConcurso", 0))
+    }
+
+    private fun computeBestNonWinningSummary(lotteryId: String, concurso: Int, drawn: Set<Int>): String? {
         val gamesFile = File(filesDir, "saved_games.json")
         if (!gamesFile.exists() || drawn.isEmpty()) return null
         return try {
@@ -310,6 +330,7 @@ class DrawCheckJobService : JobService() {
                 val obj = arr.optJSONObject(i) ?: continue
                 val gLottery = obj.optString("lottery", "megasena")
                 if (gLottery != lotteryId) continue
+                if (!participatesIn(obj, concurso)) continue
                 val nums = obj.optJSONArray("numbers") ?: continue
                 var hits = 0
                 for (j in 0 until nums.length()) {
@@ -410,6 +431,13 @@ class DrawCheckJobService : JobService() {
         const val PREFS_NAME = "megacheck_bg"
         private const val JOB_ID = 7001
         private const val SIX_HOURS_MS = 6L * 60L * 60L * 1000L
+
+        /** Concursos que o serviço em segundo plano já notificou. */
+        fun shownConcursos(context: Context, lotteryId: String): List<Int> {
+            val prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+            return (prefs.getStringSet("bg_shown_$lotteryId", emptySet()) ?: emptySet())
+                .mapNotNull { it.toIntOrNull() }
+        }
 
         fun markConcursoNotified(context: Context, lotteryId: String, concurso: Int) {
             val prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)

@@ -233,7 +233,11 @@ class AppController extends ChangeNotifier {
 
           if (_settings.notificationsEnabled) {
             var notifiedPrize = false;
+            final alreadyShown = await PlatformBridge.getBackgroundNotified(
+              target.id,
+            );
             for (final draw in newDraws) {
+              if (alreadyShown.contains(draw.concurso)) continue;
               final winners = PrizeChecker.findWinnersForDraw(
                 draw: draw,
                 lottery: target,
@@ -258,7 +262,9 @@ class AppController extends ChangeNotifier {
               }
             }
 
-            if (!notifiedPrize && !_settings.notifyOnlyOnPrize) {
+            if (!notifiedPrize &&
+                !_settings.notifyOnlyOnPrize &&
+                !alreadyShown.contains(result.latestConcurso)) {
               final latest = result.draws.first;
               final hitsMsg = _buildBestHitSummary(target, latest);
               await PlatformBridge.showNotification(
@@ -327,7 +333,7 @@ class AppController extends ChangeNotifier {
   String? _buildBestHitSummary(LotteryType lottery, MegaDraw draw) {
     final checks = AnalyticsService.checkDrawAgainstGames(
       draw,
-      gamesFor(lottery),
+      gamesFor(lottery).where((g) => g.participatesIn(draw.concurso)).toList(),
       lottery: lottery,
     );
     if (checks.isEmpty) return null;
@@ -509,7 +515,8 @@ class AppController extends ChangeNotifier {
           g.numbers.length > g.lottery.maxPick) {
         continue;
       }
-      final id = existingGameIds.contains(g.id) || g.id.isEmpty
+      if (g.id.isNotEmpty && existingGameIds.contains(g.id)) continue;
+      final id = g.id.isEmpty
           ? '${DateTime.now().microsecondsSinceEpoch}-${rng.nextInt(999999)}'
           : g.id;
       existingGameIds.add(id);
@@ -520,7 +527,8 @@ class AppController extends ChangeNotifier {
     final addedBoloes = <Bolao>[];
     for (final item in boloesList) {
       final b = Bolao.fromJson(item as Map<String, dynamic>);
-      final id = existingBolaoIds.contains(b.id) || b.id.isEmpty
+      if (b.id.isNotEmpty && existingBolaoIds.contains(b.id)) continue;
+      final id = b.id.isEmpty
           ? '${DateTime.now().microsecondsSinceEpoch}-${rng.nextInt(999999)}'
           : b.id;
       existingBolaoIds.add(id);
