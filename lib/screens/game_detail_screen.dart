@@ -454,7 +454,7 @@ class _GameDetailScreenState extends State<GameDetailScreen> {
                         subtitle: Text(
                           fm.hitCount == 0
                               ? 'Nenhum acerto neste concurso'
-                              : '${fm.hitCount} acertos${fm.estimatedPrize > 0 ? ' • ${formatCurrency(fm.estimatedPrize)}' : ''}',
+                              : '${acertosLabel(fm.hitCount)}${fm.estimatedPrize > 0 ? ' • ${formatCurrency(fm.estimatedPrize)}' : ''}',
                         ),
                         onTap: () => showDrawDetailSheet(
                           context: context,

@@ -54,34 +54,42 @@ class DrawCard extends StatelessWidget {
                     ),
                   ),
                   const SizedBox(width: 8),
-                  if (draw.isSpecial)
-                    const StatusPill(
-                      label: 'Especial',
-                      color: MegaColors.goldDark,
-                      backgroundColor: MegaColors.goldSoft,
-                      icon: Icons.auto_awesome,
-                      fontSize: 10.5,
-                    )
-                  else if (draw.accumulated)
-                    StatusPill(
-                      label: 'Acumulou',
-                      color: isDark ? MegaColors.gold : const Color(0xFFB4690E),
-                      backgroundColor: MegaColors.gold.withValues(alpha: 0.16),
-                      fontSize: 10.5,
-                    )
-                  else if (jackpot != null && jackpot.winners > 0)
-                    StatusPill(
-                      label:
-                          '${jackpot.winners} ${jackpot.winners == 1 ? 'ganhador' : 'ganhadores'}',
-                      color: isDark
-                          ? lottery.brandLightColor
-                          : lottery.brandDarkColor,
-                      backgroundColor: lottery.brandColor.withValues(
-                        alpha: 0.14,
-                      ),
-                      fontSize: 10.5,
+                  Expanded(
+                    child: Wrap(
+                      spacing: 6,
+                      runSpacing: 4,
+                      children: [
+                      if (draw.isSpecial)
+                        const StatusPill(
+                          label: 'Especial',
+                          color: MegaColors.goldDark,
+                          backgroundColor: MegaColors.goldSoft,
+                          icon: Icons.auto_awesome,
+                          fontSize: 10.5,
+                        ),
+                      if (draw.accumulated)
+                        StatusPill(
+                          label: 'Acumulou',
+                          color: isDark ? MegaColors.gold : const Color(0xFFB4690E),
+                          backgroundColor: MegaColors.gold.withValues(alpha: 0.16),
+                          fontSize: 10.5,
+                        )
+                      else if (jackpot != null && jackpot.winners > 0)
+                        StatusPill(
+                          label:
+                              '${jackpot.winners} ${jackpot.winners == 1 ? 'ganhador' : 'ganhadores'}',
+                          color: isDark
+                              ? lottery.brandLightColor
+                              : lottery.brandDarkColor,
+                          backgroundColor: lottery.brandColor.withValues(
+                            alpha: 0.14,
+                          ),
+                          fontSize: 10.5,
+                        ),
+                      ],
                     ),
-                  const Spacer(),
+                  ),
+                  const SizedBox(width: 8),
                   Text(
                     draw.date,
                     style: TextStyle(

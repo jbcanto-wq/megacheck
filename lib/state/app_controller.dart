@@ -339,7 +339,7 @@ class AppController extends ChangeNotifier {
     if (checks.isEmpty) return null;
     final best = checks.first;
     final label = lottery.hitLabel(best.match.hitCount);
-    return 'Melhor jogo: "${best.game.name}" com ${best.match.hitCount} acertos ($label).';
+    return 'Melhor jogo: "${best.game.name}" com ${acertosLabel(best.match.hitCount)} ($label).';
   }
 
   Future<SavedGame> addGame({

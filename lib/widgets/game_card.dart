@@ -130,7 +130,7 @@ class GameCard extends StatelessWidget {
                   Expanded(
                     child: Text(
                       latestMatch != null
-                          ? 'Novo: ${latestMatch.hitCount} acertos no Conc. ${latestMatch.draw.concurso}'
+                          ? 'Novo: ${acertosLabel(latestMatch.hitCount)} no Conc. ${latestMatch.draw.concurso}'
                           : game.targetConcurso != null
                               ? 'Aguardando Concurso ${game.targetConcurso}'
                               : 'Monitorando próximos sorteios',

@@ -95,7 +95,7 @@ enum LotteryType {
       5 => 'Quina',
       4 => 'Quadra',
       3 => 'Terno',
-      _ => '$hits acertos',
+      _ => acertosLabel(hits),
     },
     LotteryType.lotofacil => '$hits pts',
   };
@@ -106,9 +106,9 @@ enum LotteryType {
       5 => 'Quina (5)',
       4 => 'Quadra (4)',
       3 => 'Terno (3)',
-      _ => '$hits acertos',
+      _ => acertosLabel(hits),
     },
-    LotteryType.lotofacil => '$hits acertos',
+    LotteryType.lotofacil => acertosLabel(hits),
   };
 
   String get specialLabel => switch (this) {
@@ -154,3 +154,6 @@ enum LotteryType {
     return LotteryType.megasena;
   }
 }
+
+/// "1 acerto", "0 acertos", "4 acertos".
+String acertosLabel(int n) => '$n ${n == 1 ? 'acerto' : 'acertos'}';

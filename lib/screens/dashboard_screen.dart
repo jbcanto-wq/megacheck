@@ -398,7 +398,9 @@ class DashboardScreen extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      'Acertos acumulados nos seus ${controller.games.length} jogos (histórico)',
+                      controller.games.length == 1
+                          ? 'Acertos acumulados no seu 1 jogo (histórico)'
+                          : 'Acertos acumulados nos seus ${controller.games.length} jogos (histórico)',
                       style: const TextStyle(
                         fontWeight: FontWeight.w800,
                         fontSize: 13.5,
@@ -916,7 +918,7 @@ class _PrizeCelebrationBanner extends StatelessWidget {
                 for (final w in winners.take(4))
                   Text(
                     '• ${w.isBolao ? "Bolão ${w.name}" : w.name}: '
-                    '${lottery.hitLabel(w.bestHitCount)} (${w.bestHitCount} acertos)'
+                    '${lottery.hitLabel(w.bestHitCount)} (${acertosLabel(w.bestHitCount)})'
                     '${w.totalPrize > 0 ? " — ${formatCurrency(w.totalPrize)}" : ""}'
                     '${w.isBolao && w.totalQuotas > 0 && w.totalPrize > 0 ? " (${formatCurrency(w.prizePerQuota)}/cota)" : ""}',
                     style: const TextStyle(

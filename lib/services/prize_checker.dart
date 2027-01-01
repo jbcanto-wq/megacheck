@@ -187,7 +187,7 @@ class PrizeChecker {
       final quotaStr = w.isBolao && w.totalQuotas > 0 && w.totalPrize > 0
           ? ' (${formatCurrency(w.prizePerQuota)}/cota)'
           : '';
-      lines.add('• $prefix: $label (${w.bestHitCount} acertos)$valStr$quotaStr');
+      lines.add('• $prefix: $label (${acertosLabel(w.bestHitCount)})$valStr$quotaStr');
     }
     if (winners.length > 6) {
       lines.add('• +${winners.length - 6} outro(s) jogo(s) premiado(s)!');
