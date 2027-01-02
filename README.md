@@ -2,6 +2,15 @@
 
 Aplicativo Android (Flutter / Material 3) completo para acompanhar **Mega-Sena** e **Lotofácil** em um só lugar — com histórico oficial offline embutido, atualização automática, conferência retroativa e futura dos seus jogos, detector de combinações já sorteadas, controle de **Bolões**, notificações em segundo plano e estatísticas avançadas.
 
+## 📱 Telas
+
+<p align="center">
+  <img src="docs/prints/inicio.jpg" width="24%" alt="Tela Início">
+  <img src="docs/prints/jogos.jpg" width="24%" alt="Tela Jogos">
+  <img src="docs/prints/sorteios.jpg" width="24%" alt="Tela Sorteios">
+  <img src="docs/prints/estatisticas.jpg" width="24%" alt="Tela Estatísticas">
+</p>
+
 ## 📥 Baixar e instalar (Android)
 
 Baixe o APK mais recente diretamente na aba **[Releases](https://github.com/jbcanto-wq/megacheck/releases/latest)**:
