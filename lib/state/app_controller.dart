@@ -124,6 +124,8 @@ class AppController extends ChangeNotifier {
     notifyListeners();
 
     if (_settings.notificationsEnabled) {
+      // Android 13+: sem este pedido uma instalação nova nunca recebe alertas.
+      PlatformBridge.requestNotificationPermission();
       PlatformBridge.setBackgroundChecksEnabled(true);
     }
 
@@ -202,6 +204,7 @@ class AppController extends ChangeNotifier {
     for (final target in targets) {
       try {
         final prevMax = latestConcursoFor(target);
+        final known = drawsFor(target).map((d) => d.concurso).toSet();
         final result = await _api.syncDraws(
           lottery: target,
           currentDraws: drawsFor(target),
@@ -223,7 +226,9 @@ class AppController extends ChangeNotifier {
         totalNew += result.newDrawsCount;
         if (result.newDrawsCount > 0) {
           final newDraws = result.draws
-              .where((d) => d.concurso > prevMax)
+              .where(
+                (d) => !known.contains(d.concurso) && d.concurso > prevMax - 50,
+              )
               .toList()
             ..sort((a, b) => a.concurso.compareTo(b.concurso));
 
@@ -263,6 +268,7 @@ class AppController extends ChangeNotifier {
             }
 
             if (!notifiedPrize &&
+                result.latestConcurso > prevMax &&
                 !_settings.notifyOnlyOnPrize &&
                 !alreadyShown.contains(result.latestConcurso)) {
               final latest = result.draws.first;
@@ -528,11 +534,20 @@ class AppController extends ChangeNotifier {
     for (final item in boloesList) {
       final b = Bolao.fromJson(item as Map<String, dynamic>);
       if (b.id.isNotEmpty && existingBolaoIds.contains(b.id)) continue;
+      final validGames = b.games.where((nums) {
+        final unique = nums
+            .where((n) => n >= 1 && n <= b.lottery.poolSize)
+            .toSet();
+        return unique.length == nums.length &&
+            nums.length >= b.lottery.minPick &&
+            nums.length <= b.lottery.maxPick;
+      }).toList();
+      if (validGames.isEmpty) continue;
       final id = b.id.isEmpty
           ? '${DateTime.now().microsecondsSinceEpoch}-${rng.nextInt(999999)}'
           : b.id;
       existingBolaoIds.add(id);
-      addedBoloes.add(b.copyWith(id: id));
+      addedBoloes.add(b.copyWith(id: id, games: validGames));
     }
 
     if (addedGames.isNotEmpty) {

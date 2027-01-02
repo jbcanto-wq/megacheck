@@ -284,4 +284,18 @@ void main() {
     expect(game(track: false, target: 100).participatesIn(100), isTrue);
     expect(game(track: false, target: 101).participatesIn(100), isFalse);
   });
+
+  test('numeração da linha não vira dezena', () {
+    final res = BulkGameParser.parse(
+      'Jogo 2 - 04 12 23 35 48 59\n'
+      '3) 04 12 23 35 48 59\n'
+      '1. 04 12 23 35 48 59\n'
+      '04. 12. 23. 35. 48. 59',
+      LotteryType.megasena,
+    );
+    expect(res.games.length, 4);
+    for (final g in res.games) {
+      expect(g.numbers, [4, 12, 23, 35, 48, 59]);
+    }
+  });
 }

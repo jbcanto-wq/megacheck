@@ -80,6 +80,17 @@ void main() {
     expect((second.gamesAdded, second.boloesAdded), (0, 0));
   });
 
+  test('backup ignora jogos inválidos de bolão', () async {
+    final controller = AppController(storage: _FakeStorageService());
+    const raw = '{"boloes":[{"id":"x","games":[[1,2,3,4,5,99]]},'
+        '{"id":"y","games":[[1,1,2,3,4,5],[1,2,3,4,5,6]]}]}';
+
+    final res = await controller.importBackupJson(raw);
+
+    expect(res.boloesAdded, 1);
+    expect(controller.allBoloes.single.games.length, 1);
+  });
+
   testWidgets('MegaCheck v2.0 switches smoothly between Mega-Sena and Lotofácil', (
     WidgetTester tester,
   ) async {

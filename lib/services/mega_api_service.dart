@@ -135,26 +135,18 @@ class MegaApiService {
       }
     }
 
-    if (gap <= 0) {
-      byConcurso[latest.concurso] = latest;
-      final sorted = byConcurso.values.toList()
-        ..sort((a, b) => b.concurso.compareTo(a.concurso));
-      return SyncResult(
-        lottery: lottery,
-        draws: sorted,
-        newDrawsCount: 0,
-        latestConcurso: sorted.first.concurso,
-        source: source,
-        replacedFull: false,
-      );
-    }
-
     if (!byConcurso.containsKey(latest.concurso)) {
       addedCount++;
     }
     byConcurso[latest.concurso] = latest;
 
-    for (var c = currentMax + 1; c < latest.concurso; c++) {
+    // Além dos novos, busca os que faltaram em sincronizações anteriores.
+    final oldest = byConcurso.keys.reduce((a, b) => a < b ? a : b);
+    final from = currentMax + 1 < latest.concurso - 50
+        ? currentMax + 1
+        : latest.concurso - 50;
+    for (var c = from > oldest ? from : oldest + 1; c < latest.concurso; c++) {
+      if (byConcurso.containsKey(c)) continue;
       try {
         final draw = useCaixa
             ? MegaDraw.fromCaixaApiJson(

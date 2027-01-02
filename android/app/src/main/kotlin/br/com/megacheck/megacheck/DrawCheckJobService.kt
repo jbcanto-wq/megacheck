@@ -91,82 +91,100 @@ class DrawCheckJobService : JobService() {
             readMaxConcursoFromCache(File(filesDir, cacheFile)),
         )
 
-        val latest = fetchLatestJson(apiSlug) ?: return
-        val concurso = latest.optInt("concurso", latest.optInt("numero", 0))
-        if (concurso <= 0 || concurso <= prevConcurso) {
-            if (concurso > 0 && prefs.getInt(lastNotifiedKey, 0) == 0) {
-                prefs.edit().putInt(lastNotifiedKey, concurso).apply()
+        val latest = fetchDrawJson(apiSlug) ?: return
+        val latestConcurso = latest.optInt("concurso", latest.optInt("numero", 0))
+        if (latestConcurso <= 0) return
+        if (latestConcurso <= prevConcurso) {
+            if (prefs.getInt(lastNotifiedKey, 0) == 0) {
+                prefs.edit().putInt(lastNotifiedKey, latestConcurso).apply()
             }
             return
         }
 
-        val numsArray = latest.optJSONArray("dezenas") ?: latest.optJSONArray("listaDezenas")
-        val drawnSet = mutableSetOf<Int>()
-        if (numsArray != null) {
-            for (i in 0 until numsArray.length()) {
-                numsArray.optString(i).toIntOrNull()?.let { drawnSet.add(it) }
-            }
-        }
-        if (drawnSet.isEmpty()) return
-
-        // Map hit count -> unit prize value from API payload
-        val unitPrizes = parseUnitPrizes(latest, drawSize)
-
-        val wins = mutableListOf<WinLine>()
-        wins.addAll(checkSavedGamesForWins(lotteryId, concurso, drawnSet, drawSize, prizeHits, unitPrizes))
-        if (notifyCheckBoloes) {
-            wins.addAll(checkBoloesForWins(lotteryId, concurso, drawnSet, drawSize, prizeHits, unitPrizes))
+        // Confere também os concursos que saíram desde a última verificação.
+        val first = if (prevConcurso == 0) {
+            latestConcurso
+        } else {
+            maxOf(prevConcurso + 1, latestConcurso - MAX_CATCH_UP + 1)
         }
 
-        var shown = false
-        if (wins.isNotEmpty()) {
-            val totalPrize = wins.sumOf { it.prizeValue }
-            val lines = wins.take(6).map { w ->
-                val badge = hitLabel(lotteryId, w.hitCount)
-                val prefix = if (w.isBolao) "Bolão ${w.name}" else w.name
-                val valStr = if (w.prizeValue > 0.0) " — ${formatBrl(w.prizeValue)}" else ""
-                val quotaStr = if (w.isBolao && w.totalQuotas > 0 && w.prizeValue > 0.0) {
-                    " (${formatBrl(w.prizeValue / w.totalQuotas)}/cota)"
-                } else {
-                    ""
+        for (concurso in first..latestConcurso) {
+            val isLatest = concurso == latestConcurso
+            // Se falhar, para aqui e tenta de novo na próxima janela.
+            val draw = if (isLatest) latest else fetchDrawJson(apiSlug, concurso) ?: return
+            val numsArray = draw.optJSONArray("dezenas") ?: draw.optJSONArray("listaDezenas")
+            val drawnSet = mutableSetOf<Int>()
+            if (numsArray != null) {
+                for (i in 0 until numsArray.length()) {
+                    numsArray.optString(i).toIntOrNull()?.let { drawnSet.add(it) }
                 }
-                "• $prefix: $badge (${w.hitCount} acertos)$valStr$quotaStr"
-            }.toMutableList()
+            }
+            if (drawnSet.isEmpty()) return
 
-            if (wins.size > 6) {
-                lines.add("• +${wins.size - 6} outro(s) jogo(s) premiado(s)!")
-            }
-            if (totalPrize > 0.0 && wins.size > 1) {
-                lines.add("Total estimado: ${formatBrl(totalPrize)}")
+            // Map hit count -> unit prize value from API payload
+            val unitPrizes = parseUnitPrizes(draw, drawSize)
+
+            val wins = mutableListOf<WinLine>()
+            wins.addAll(checkSavedGamesForWins(lotteryId, concurso, drawnSet, drawSize, prizeHits, unitPrizes))
+            if (notifyCheckBoloes) {
+                wins.addAll(checkBoloesForWins(lotteryId, concurso, drawnSet, drawSize, prizeHits, unitPrizes))
             }
 
-            shown = NotificationHelper.show(
-                context = applicationContext,
-                id = notifIdPrize,
-                title = "🎉 Você ganhou na $label! (Conc. $concurso)",
-                body = lines.joinToString("\n"),
-                isPrize = true,
-            )
-        } else if (!notifyOnlyOnPrize) {
-            val numbersText =
-                drawnSet.sorted().joinToString(" - ") { it.toString().padStart(2, '0') }
-            val bestInfo = computeBestNonWinningSummary(lotteryId, concurso, drawnSet)
-            val body = if (bestInfo != null) {
-                "$numbersText\n$bestInfo"
-            } else {
-                "Dezenas: $numbersText"
+            var shown = false
+            var pending = false
+            if (wins.isNotEmpty()) {
+                val totalPrize = wins.sumOf { it.prizeValue }
+                val lines = wins.take(6).map { w ->
+                    val badge = hitLabel(lotteryId, w.hitCount)
+                    val prefix = if (w.isBolao) "Bolão ${w.name}" else w.name
+                    val valStr = if (w.prizeValue > 0.0) " — ${formatBrl(w.prizeValue)}" else ""
+                    val quotaStr = if (w.isBolao && w.totalQuotas > 0 && w.prizeValue > 0.0) {
+                        " (${formatBrl(w.prizeValue / w.totalQuotas)}/cota)"
+                    } else {
+                        ""
+                    }
+                    "• $prefix: $badge (${w.hitCount} acertos)$valStr$quotaStr"
+                }.toMutableList()
+
+                if (wins.size > 6) {
+                    lines.add("• +${wins.size - 6} outro(s) jogo(s) premiado(s)!")
+                }
+                if (totalPrize > 0.0 && wins.size > 1) {
+                    lines.add("Total estimado: ${formatBrl(totalPrize)}")
+                }
+
+                shown = NotificationHelper.show(
+                    context = applicationContext,
+                    id = (if (lotteryId == "megasena") 4000 else 5000) + concurso % 900,
+                    title = "🎉 Você ganhou na $label! (Conc. $concurso)",
+                    body = lines.joinToString("\n"),
+                    isPrize = true,
+                )
+                pending = !shown
+            } else if (isLatest && !notifyOnlyOnPrize) {
+                val numbersText =
+                    drawnSet.sorted().joinToString(" - ") { it.toString().padStart(2, '0') }
+                val bestInfo = computeBestNonWinningSummary(lotteryId, concurso, drawnSet)
+                val body = if (bestInfo != null) {
+                    "$numbersText\n$bestInfo"
+                } else {
+                    "Dezenas: $numbersText"
+                }
+                shown = NotificationHelper.show(
+                    context = applicationContext,
+                    id = notifIdResult,
+                    title = "Novo resultado da $label (Conc. $concurso)",
+                    body = body,
+                    isPrize = false,
+                )
+                pending = !shown
             }
-            shown = NotificationHelper.show(
-                context = applicationContext,
-                id = notifIdResult,
-                title = "Novo resultado da $label (Conc. $concurso)",
-                body = body,
-                isPrize = false,
-            )
+
+            // Notificação bloqueada: não marca, para avisar depois.
+            if (pending) return
+            prefs.edit().putInt(lastNotifiedKey, concurso).apply()
+            if (shown) rememberShown(prefs, lotteryId, concurso)
         }
-
-        prefs.edit().putInt(lastNotifiedKey, concurso).apply()
-        if (shown) rememberShown(prefs, lotteryId, concurso)
     }
 
     private fun rememberShown(prefs: SharedPreferences, lotteryId: String, concurso: Int) {
@@ -351,10 +369,10 @@ class DrawCheckJobService : JobService() {
         }
     }
 
-    private fun fetchLatestJson(slug: String): JSONObject? {
+    private fun fetchDrawJson(slug: String, concurso: Int? = null): JSONObject? {
         val urls = listOf(
-            "https://loteriascaixa-api.herokuapp.com/api/$slug/latest",
-            "https://servicebus2.caixa.gov.br/portaldeloterias/api/$slug/",
+            "https://loteriascaixa-api.herokuapp.com/api/$slug/${concurso ?: "latest"}",
+            "https://servicebus2.caixa.gov.br/portaldeloterias/api/$slug/${concurso ?: ""}",
         )
         for (urlStr in urls) {
             var conn: HttpURLConnection? = null
@@ -430,6 +448,7 @@ class DrawCheckJobService : JobService() {
     companion object {
         const val PREFS_NAME = "megacheck_bg"
         private const val JOB_ID = 7001
+        private const val MAX_CATCH_UP = 10
         private const val SIX_HOURS_MS = 6L * 60L * 60L * 1000L
 
         /** Concursos que o serviço em segundo plano já notificou. */

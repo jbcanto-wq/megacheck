@@ -101,6 +101,17 @@ object NotificationHelper {
 
             val manager =
                 context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N &&
+                !manager.areNotificationsEnabled()
+            ) {
+                return false
+            }
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O &&
+                manager.getNotificationChannel(channelId)?.importance ==
+                NotificationManager.IMPORTANCE_NONE
+            ) {
+                return false
+            }
             manager.notify(id, notification)
             true
         } catch (_: Exception) {

@@ -25,6 +25,13 @@ class BulkParseResult {
 class BulkGameParser {
   BulkGameParser._();
 
+  static final RegExp _numbering = RegExp(
+    r'^(?:(?:jogo|aposta|cart[aã]o|bilhete)\s*\d{1,3}(?:\s*[).]|\s+[-–—])\s*'
+    r'|\d{1,3}\s*\)\s*'
+    r'|\d{1,3}\.\s+(?=\d{1,2}(?![\d.])))',
+    caseSensitive: false,
+  );
+
   /// Parses multi-line text pasted from WhatsApp, notes, or email.
   /// Examples:
   ///   04 12 23 35 48 59
@@ -52,6 +59,25 @@ class BulkGameParser {
         if (numRegex.hasMatch(afterColon)) {
           label = possibleLabel;
           numbersPortion = afterColon;
+        }
+      }
+
+      // "Jogo 2 - 04 12..." ou "2) 04 12...": o 2 é numeração, não dezena.
+      // Só remove se ainda sobrar um jogo completo.
+      final prefix = _numbering.firstMatch(numbersPortion);
+      if (prefix != null) {
+        final rest = numbersPortion.substring(prefix.end);
+        final left = numRegex
+            .allMatches(rest)
+            .map((m) => int.parse(m.group(0)!))
+            .where((v) => v >= 1 && v <= lottery.poolSize)
+            .toSet();
+        if (left.length >= lottery.minPick) {
+          if (label.isEmpty) {
+            label = prefix.group(0)!.replaceAll(RegExp(r'[\s).\-–—]+$'), '');
+            if (RegExp(r'^\d+$').hasMatch(label)) label = 'Jogo $label';
+          }
+          numbersPortion = rest;
         }
       }
 

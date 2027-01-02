@@ -43,6 +43,16 @@ class StorageService {
     await tmp.rename(target.path);
   }
 
+  /// Copia um arquivo ilegível antes que um novo salvamento o sobrescreva.
+  Future<void> _preserve(String name) async {
+    try {
+      final file = await _file(name);
+      if (file == null || !await file.exists()) return;
+      final stamp = DateTime.now().millisecondsSinceEpoch;
+      await file.copy('${file.path}.corrompido-$stamp');
+    } catch (_) {}
+  }
+
   /// Loads draws for a given lottery from bundled asset merged with local cache.
   Future<List<MegaDraw>> loadDraws(LotteryType lottery) async {
     final byConcurso = <int, MegaDraw>{};
@@ -103,6 +113,7 @@ class StorageService {
           .map((e) => SavedGame.fromJson(e as Map<String, dynamic>))
           .toList();
     } catch (_) {
+      await _preserve(_gamesFile);
       return [];
     }
   }
@@ -124,6 +135,7 @@ class StorageService {
           .map((e) => Bolao.fromJson(e as Map<String, dynamic>))
           .toList();
     } catch (_) {
+      await _preserve(_boloesFile);
       return [];
     }
   }
