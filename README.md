@@ -4,12 +4,29 @@ Aplicativo Android (Flutter / Material 3) completo para acompanhar **Mega-Sena**
 
 ## 📱 Telas
 
-<p align="center">
-  <img src="docs/prints/inicio.jpg" width="24%" alt="Tela Início">
-  <img src="docs/prints/jogos.jpg" width="24%" alt="Tela Jogos">
-  <img src="docs/prints/sorteios.jpg" width="24%" alt="Tela Sorteios">
-  <img src="docs/prints/estatisticas.jpg" width="24%" alt="Tela Estatísticas">
-</p>
+### Início
+
+Último sorteio, prêmio do próximo concurso, atalhos e o resumo de acertos dos seus jogos.
+
+<p align="center"><img src="docs/prints/inicio.jpg" width="320" alt="Tela Início"></p>
+
+### Jogos
+
+Seus jogos salvos, com o histórico de acertos e o aviso do último concurso.
+
+<p align="center"><img src="docs/prints/jogos.jpg" width="320" alt="Tela Jogos"></p>
+
+### Sorteios
+
+Todos os concursos, com busca e filtros de acumulados ou com ganhador.
+
+<p align="center"><img src="docs/prints/sorteios.jpg" width="320" alt="Tela Sorteios"></p>
+
+### Estatísticas
+
+Gráfico de prêmios e ranking das dezenas mais sorteadas.
+
+<p align="center"><img src="docs/prints/estatisticas.jpg" width="320" alt="Tela Estatísticas"></p>
 
 ## 📥 Baixar e instalar (Android)
 
