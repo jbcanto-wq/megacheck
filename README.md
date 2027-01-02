@@ -32,7 +32,7 @@ Gráfico de prêmios e ranking das dezenas mais sorteadas.
 
 Baixe o APK mais recente diretamente na aba **[Releases](https://github.com/jbcanto-wq/megacheck/releases/latest)**:
 
-1. No celular Android, baixe o arquivo `MegaCheck-v2.2.2.apk`.
+1. No celular Android, baixe o arquivo `MegaCheck-v2.2.3.apk`.
 2. Abra o arquivo baixado e, se o sistema pedir, autorize **"Instalar apps desconhecidos"** para o navegador ou gerenciador de arquivos.
 3. Como o APK é distribuído fora da Play Store (assinatura local), o Google Play Protect pode exibir um aviso padrão — basta tocar em **Instalar mesmo assim**.
 4. **Vindo da `2.1.0` ou anterior:** a assinatura do app mudou na `2.2.0`. Antes, exporte o backup em **Ajustes**, desinstale, instale a nova versão e importe o backup.
