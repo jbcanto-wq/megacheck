@@ -10,6 +10,7 @@ import '../services/formatters.dart';
 import '../services/platform_bridge.dart';
 import '../state/app_controller.dart';
 import '../theme/app_theme.dart';
+import '../widgets/games_field.dart';
 import '../widgets/lottery_ball.dart';
 
 class BoloesScreen extends StatelessWidget {
@@ -245,7 +246,7 @@ class _BolaoEditorScreenState extends State<_BolaoEditorScreen> {
   final _nameCtrl = TextEditingController();
   final _targetCtrl = TextEditingController();
   final _extraCtrl = TextEditingController(text: '0');
-  final _gamesCtrl = TextEditingController();
+  late final GamesTextController _gamesCtrl;
   final _notesCtrl = TextEditingController();
   late final LotteryType _lottery;
 
@@ -254,6 +255,7 @@ class _BolaoEditorScreenState extends State<_BolaoEditorScreen> {
     super.initState();
     final ex = widget.existing;
     _lottery = ex?.lottery ?? widget.controller.activeLottery;
+    _gamesCtrl = GamesTextController(_lottery);
     if (ex != null) {
       _nameCtrl.text = ex.name;
       _targetCtrl.text = ex.targetConcurso?.toString() ?? '';
@@ -274,6 +276,15 @@ class _BolaoEditorScreenState extends State<_BolaoEditorScreen> {
   }
 
   Future<void> _save() async {
+    // Não salva descartando em silêncio dezenas repetidas ou linhas incompletas.
+    final problem = gamesProblem(_gamesCtrl.text, _lottery);
+    if (problem != null) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(problem), backgroundColor: MegaColors.danger),
+      );
+      return;
+    }
+
     final parsed = BulkGameParser.parse(_gamesCtrl.text, _lottery);
     if (parsed.games.isEmpty) {
       ScaffoldMessenger.of(context).showSnackBar(
@@ -367,7 +378,7 @@ class _BolaoEditorScreenState extends State<_BolaoEditorScreen> {
                   controller: _targetCtrl,
                   keyboardType: TextInputType.number,
                   decoration: InputDecoration(
-                    labelText: 'Concurso (opcional)',
+                    labelText: 'Concurso',
                     hintText:
                         '${widget.controller.latestDraw?.nextConcurso ?? widget.controller.latestConcursoFor(_lottery) + 1}',
                   ),
@@ -397,11 +408,16 @@ class _BolaoEditorScreenState extends State<_BolaoEditorScreen> {
           TextField(
             controller: _gamesCtrl,
             maxLines: 6,
+            keyboardType: TextInputType.multiline,
+            autocorrect: false,
+            enableSuggestions: false,
+            inputFormatters: const [DezenaSeparatorFormatter()],
             decoration: InputDecoration(
               hintText: hint,
               alignLabelWithHint: true,
             ),
           ),
+          GamesCounter(controller: _gamesCtrl, lottery: _lottery),
           const SizedBox(height: 6),
           Align(
             alignment: Alignment.centerRight,
@@ -444,6 +460,7 @@ class _BolaoEditorScreenState extends State<_BolaoEditorScreen> {
           child: FilledButton.icon(
             style: FilledButton.styleFrom(
               backgroundColor: _lottery.brandColor,
+              foregroundColor: Colors.white,
             ),
             onPressed: _save,
             icon: const Icon(Icons.save_rounded),
